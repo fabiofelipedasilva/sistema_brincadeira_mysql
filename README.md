@@ -1,6 +1,6 @@
 # Sistema de Controle de Tempo (`sistema_brincadeira_mysql`)
 
-para acessar digite: brincplay.netlify.app
+para acessar digite: [brincplay.netlify.app](https://brincplay.netlify.app)
 
 Sistema web desenvolvido em **PHP** e **MySQL** com **alerta sonoro** para gerenciar sessões de tempo e permanência em espaços de recreação ou atividades cronometradas (utilizando o banco de dados `shopping_brincadeira`).
 
