@@ -6,7 +6,7 @@ Sistema web desenvolvido em **PHP** e **MySQL** com **alerta sonoro** para geren
 
 ## Funcionalidades
 
-- **Gerenciamento de sessões:** Criação, acompanhamento e encerramento de sessões de tempo registradas no banco MySQL (`sessoes`).
+- **Gerenciamento de sessões:** Criação, acompanhamento e encerramento automático das sessões quando a duração configurada é atingida, com registros no banco MySQL (`sessoes`).
 - **Alerta sonoro:** Notificação por áudio ao término do tempo configurado para facilitar o controle operacional da equipe.
 - **Interface web local:** Acesso direto via navegador em ambiente local com estilização em **CSS**.
 - **Configuração centralizada:** Conexão com o banco de dados gerenciada por arquivo de configuração (`config.php`).

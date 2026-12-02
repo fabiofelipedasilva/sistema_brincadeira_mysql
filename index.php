@@ -82,6 +82,16 @@ if (isset($_GET['msg'])) {
 // Endpoint JSON para atualização em tempo real do painel + alerta sonoro
 if (isset($_GET['api']) && $_GET['api'] === 'status') {
     header('Content-Type: application/json; charset=utf-8');
+
+    $agora = date('Y-m-d H:i:s');
+    $stmt = $pdo->prepare(
+        'UPDATE sessoes
+         SET encerrado = 1, saida_em = TIMESTAMPADD(MINUTE, duracao_min, entrada_em)
+         WHERE encerrado = 0
+           AND TIMESTAMPADD(MINUTE, duracao_min, entrada_em) <= :agora'
+    );
+    $stmt->execute([':agora' => $agora]);
+
     $stmt = $pdo->query('SELECT * FROM sessoes ORDER BY encerrado ASC, entrada_em ASC');
     $rows = $stmt->fetchAll();
 
@@ -94,11 +104,15 @@ if (isset($_GET['api']) && $_GET['api'] === 'status') {
         $duracaoMin = (int)$r['duracao_min'];
         $duracaoSeg = $duracaoMin * 60;
         $encerrado = (int)$r['encerrado'] === 1;
+        $encerradoAutomaticamente = $encerrado
+            && $saidaTs !== null
+            && $saidaTs === $entradaTs + $duracaoSeg;
 
         $fimReferencia = ($encerrado && $saidaTs !== null) ? $saidaTs : $agora;
         $permanenciaSeg = max(0, $fimReferencia - $entradaTs);
-        $restanteSeg = $duracaoSeg - ($agora - $entradaTs);
-        $esgotado = !$encerrado && ($agora - $entradaTs) >= $duracaoSeg;
+        $restanteSeg = $duracaoSeg - ($fimReferencia - $entradaTs);
+        $esgotado = $encerradoAutomaticamente
+            || (!$encerrado && ($agora - $entradaTs) >= $duracaoSeg);
 
         $payload[] = [
             'id' => (int)$r['id'],
@@ -176,7 +190,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'status') {
         </div>
 
         <div class="campo">
-          <label for="tempo_minutos">Tempo estimado (5 a 10 min)</label>
+          <label for="tempo_minutos">Tempo da sessão (5 a 10 min)</label>
           <input type="number" id="tempo_minutos" name="tempo_minutos" min="5" max="10" value="5" required />
         </div>
 
@@ -301,24 +315,24 @@ if (isset($_GET['api']) && $_GET['api'] === 'status') {
         let classeEstado = 'estado-ok';
         let badgeTexto = 'Em tempo';
 
-        if (s.encerrado) {
-          classeEstado = 'estado-encerrado';
-          badgeTexto = 'Saída registrada';
-        } else if (s.esgotado) {
+        if (s.esgotado) {
           classeEstado = 'estado-esgotado';
           badgeTexto = 'TEMPO ESGOTADO!';
           if (!jaAlertados.has(s.id)) {
             jaAlertados.add(s.id);
             dispararAlertaNovo = true;
           }
+        } else if (s.encerrado) {
+          classeEstado = 'estado-encerrado';
+          badgeTexto = 'Saída registrada';
         } else if (s.restante_seg <= 60) {
           classeEstado = 'estado-alerta';
           badgeTexto = 'Quase acabando';
         }
 
-        const restanteLabel = s.esgotado
-          ? `Excedido em +${formatarMinSeg(Math.abs(s.restante_seg))}`
-          : (s.encerrado ? '00:00' : formatarMinSeg(s.restante_seg));
+        const restanteLabel = s.encerrado
+          ? '00:00'
+          : (s.esgotado ? `Excedido em +${formatarMinSeg(Math.abs(s.restante_seg))}` : formatarMinSeg(s.restante_seg));
 
         return `
           <article class="pessoa-card ${classeEstado}">
